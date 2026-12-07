@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat Tag Builder for ArchMC</title>
+<style>
+:root{
+  --dirt:#5a4231; --dirt2:#4d3828; --panel:#c6c6c6; --ink:#2b2b2b;
+  --hi:#fff; --lo:#555; --chat:rgba(0,0,0,.62); --accent:#3c8527;
+  --mc:"Minecraft","Consolas","Lucida Console","Courier New",monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{background:var(--dirt)}
+body{
+  margin:0; padding:20px 14px 60px; font:15px/1.45 var(--mc); color:var(--ink);
+  background:
+    linear-gradient(45deg,var(--dirt2) 25%,transparent 25%,transparent 75%,var(--dirt2) 75%) 0 0/32px 32px,
+    linear-gradient(45deg,var(--dirt2) 25%,transparent 25%,transparent 75%,var(--dirt2) 75%) 16px 16px/32px 32px,
+    var(--dirt);
+}
+main{max-width:780px;margin:0 auto;display:grid;gap:14px}
+h1{margin:0;font-size:22px;color:#fff;text-shadow:2px 2px 0 #222}
+.sub{margin:2px 0 0;color:#e7dccb;font-size:14px}
+.panel{background:var(--panel);padding:14px;border:3px solid;border-color:var(--hi) var(--lo) var(--lo) var(--hi);outline:2px solid #1d1d1d}
+.panel h2{margin:0 0 8px;font-size:15px}
+.hint{margin:6px 0 0;font-size:12.5px;color:#444}
+
+/* chat preview */
+#chatwrap{position:sticky;top:8px;z-index:5}
+#chat{background:var(--chat);color:#fff;padding:12px 14px;font-size:20px;min-height:58px;word-break:break-word;border:2px solid #000;text-shadow:none}
+#chat.light{background:#e9e9e9}
+#chat .n{color:#aaa}
+#chat .n,#chat .m{text-shadow:.08em .08em 0 #2a2a2a}
+#chat.light .n{color:#555}#chat.light .m{color:#222;text-shadow:none}
+.g{color:var(--c);text-shadow:.08em .08em 0 color-mix(in srgb,var(--c) 25%,#000)}
+.b{font-weight:900}.i{font-style:italic}.u{text-decoration:underline}.s{text-decoration:line-through}.u.s{text-decoration:underline line-through}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.count{margin-left:auto;font-size:13px}
+
+/* controls */
+textarea,input[type=text]{width:100%;font:17px var(--mc);padding:8px 10px;background:#000;color:#fff;border:2px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);outline:none}
+textarea{resize:vertical;min-height:84px}
+textarea:focus,input[type=text]:focus{outline:2px solid #fff;outline-offset:1px}
+button{font:inherit;font-size:14px;color:var(--ink);background:#a8a8a8;padding:6px 10px;cursor:pointer;border:2px solid;border-color:var(--hi) #373737 #373737 var(--hi)}
+button:hover{background:#b9bec9}
+button:active{border-color:#373737 var(--hi) var(--hi) #373737}
+button:focus-visible{outline:3px solid #1c5fd6;outline-offset:1px}
+button.go{background:var(--accent);color:#fff;text-shadow:1px 1px 0 #1b3d11}
+button.go:hover{background:#4a9d32}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sw{width:42px;height:38px;padding:0;font-weight:700;font-size:15px;border-color:#fff #333 #333 #fff}
+.sym{min-width:36px;font-size:18px;padding:3px 6px;background:#d9d9d9}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.two{grid-template-columns:1fr}#chat{font-size:17px}}
+label{font-size:13px;display:inline-flex;gap:5px;align-items:center}
+input[type=color]{width:42px;height:32px;padding:0;border:2px solid #333;background:none}
+input[type=range]{accent-color:var(--accent)}
+select{font:inherit;font-size:13px;padding:5px;background:#e4e4e4;border:2px solid #555}
+.ex{background:#d9d9d9;padding:4px 8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Chat Tag Builder for ArchMC</h1>
+    <p class="sub">Type with &amp; codes, see the result instantly, copy it when it looks right.</p>
+  </header>
+
+  <section id="chatwrap" class="panel" aria-label="Preview">
+    <div id="chat" aria-live="polite"><span class="n" id="nm">Steve</span><span id="tag"></span><span class="n" id="co">:</span><span class="m" id="ms">gg, nice build</span></div>
+    <div class="bar">
+      <button class="go" id="copy">Copy tag</button>
+      <button id="pos">Tag: after name</button>
+      <button id="bg">Light chat background</button>
+      <span class="count" id="count"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Your tag</h2>
+    <textarea id="src" spellcheck="false" aria-label="Chat tag with ampersand codes">&amp;8[&amp;c&amp;lGOD&amp;8]</textarea>
+    <div class="row" style="margin-top:8px">
+      <span style="font-size:13px">Start from:</span>
+      <button class="ex" data-ex="&8[&c&lGOD&8]">God</button>
+      <button class="ex" data-ex="&b✦ &3&lPRO &b✦">Pro</button>
+      <button class="ex" data-ex="&5&l» &d&oVoid &5&l«">Void</button>
+      <button class="ex" data-ex="&6★ &e&lKING &6★">King</button>
+      <button class="ex" id="clear">Clear</button>
+    </div>
+    <p class="hint">Fast way: select letters, then click a colour or format and only those letters change. Click with nothing selected to insert the code at your cursor. A colour code resets formatting, so colour comes first.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Colours</h2>
+    <div class="row" id="colors"></div>
+    <h2 style="margin-top:12px">Formats</h2>
+    <div class="row">
+      <button data-ins="&l"><b>Bold &amp;l</b></button>
+      <button data-ins="&o"><i>Italic &amp;o</i></button>
+      <button data-ins="&n"><u>Underline &amp;n</u></button>
+      <button data-ins="&m"><s>Strike &amp;m</s></button>
+      <button data-ins="&k">Magic &amp;k</button>
+      <button data-ins="&r">Reset &amp;r</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Symbols</h2>
+    <div class="row" id="syms"></div>
+    <p class="hint">Click to insert. Some symbols may look different or be blocked in-game, so test the ones you rely on.</p>
+  </section>
+
+  <div class="two">
+    <section class="panel">
+      <h2>Glitch text (&amp;k)</h2>
+      <div class="row">
+        <button class="go" id="glitch">Glitch selection</button>
+        <button id="unglitch">Remove glitch</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="sc">ꜱᴍᴀʟʟ ᴄᴀᴘꜱ</button>
+        <button id="fw">Ｆｕｌｌ</button>
+      </div>
+      <p class="hint">Select the letters you want to glitch, then click. It adds &amp;k before them and puts your colour and formats back after them. Nothing selected glitches the whole tag.</p>
+    </section>
+    <section class="panel">
+      <h2>Gradient and rainbow</h2>
+      <div class="row">
+        <input type="color" id="c1" value="#ff3b3b" aria-label="Start colour">
+        <input type="color" id="c2" value="#ffd23b" aria-label="End colour">
+        <select id="hexfmt" aria-label="Hex format">
+          <option value="amp">&amp;#RRGGBB</option>
+          <option value="x">&amp;x&amp;R&amp;R&amp;G&amp;G&amp;B&amp;B</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="go" id="grad">Gradient</button>
+        <button id="rain">Rainbow</button>
+        <label><input type="checkbox" id="bold"> Bold</label>
+      </div>
+      <p class="hint">Gradient needs hex colour support on the server. Rainbow uses normal codes and works everywhere.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Preview chat line</h2>
+    <div class="two">
+      <label style="display:block">Username<input type="text" id="un" value="Steve"></label>
+      <label style="display:block">Message<input type="text" id="um" value="gg, nice build"></label>
+    </div>
+  </section>
+</main>
+
+<script>
+document.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+const $=id=>document.getElementById(id);
+const COL={0:['#000000','Black'],1:['#0000AA','Dark Blue'],2:['#00AA00','Dark Green'],3:['#00AAAA','Dark Aqua'],4:['#AA0000','Dark Red'],5:['#AA00AA','Dark Purple'],6:['#FFAA00','Gold'],7:['#AAAAAA','Gray'],8:['#555555','Dark Gray'],9:['#5555FF','Blue'],a:['#55FF55','Green'],b:['#55FFFF','Aqua'],c:['#FF5555','Red'],d:['#FF55FF','Light Purple'],e:['#FFFF55','Yellow'],f:['#FFFFFF','White']};
+const SYMS='★ ☆ ✦ ✧ ✪ ✯ ❤ ♥ ♦ ♠ ♣ ☠ ☯ ⚔ ⚡ ☀ ☁ ❄ ✿ ❀ ➤ » « ✔ ✖ ♛ ♚ ☘ ⚑ ✂ ♪ ♫ ☻ ☺ ⁂ ※ ◆ ◇ ● ○ ■ □ ▲ ▼ ❖ ✚ ⚝ ☄ ✈ ❥ ⌘ ❝ ❞ ⚘ ✹ ✺ ✸ ۞ ༺ ༻ ᛫ ⟡'.split(' ');
+const CODE=/&x(?:&[0-9a-f]){6}|&#[0-9a-f]{6}|&[0-9a-fk-or]/gi;
+const SPLIT=/(&x(?:&[0-9a-f]){6}|&#[0-9a-f]{6}|&[0-9a-fk-or])/i;
+const ta=$('src');
+
+/* ---------- render ---------- */
+const fresh=()=>({c:'#FFFFFF',b:0,i:0,u:0,s:0,k:0});
+function render(str){
+  const out=document.createDocumentFragment(); let st=fresh();
+  const re=/&(x(?:&[0-9a-f]){6}|#[0-9a-f]{6}|[0-9a-fk-or])|(.)([\u0300-\u036f]*)/gisu; let m;
+  while((m=re.exec(str))){
+    if(m[1]){
+      const k=m[1].toLowerCase();
+      if(k[0]==='#') st={...fresh(),c:k};
+      else if(k[0]==='x'&&k.length>1) st={...fresh(),c:'#'+k.slice(1).replace(/&/g,'')};
+      else if(COL[k]) st={...fresh(),c:COL[k][0]};
+      else if(k==='r') st=fresh();
+      else st={...st,[{l:'b',o:'i',n:'u',m:'s',k:'k'}[k]]:1};
+    }else{
+      const sp=document.createElement('span');
+      sp.className='g'+(st.b?' b':'')+(st.i?' i':'')+(st.u?' u':'')+(st.s?' s':'')+(st.k?' obf':'');
+      sp.style.setProperty('--c',st.c); sp.dataset.o=m[2]; sp.textContent=m[2]+m[3];
+      out.appendChild(sp);
+    }
+  }
+  return out;
+}
+function update(){
+  $('tag').replaceChildren(render(ta.value));
+  $('nm').textContent=$('un').value||'Steve';
+  $('ms').textContent=$('um').value;
+  const vis=ta.value.replace(CODE,'');
+  $('count').textContent=ta.value.length+' typed, '+Array.from(vis.replace(/[\u0300-\u036f]/g,'')).length+' shown';
+}
+const RND='!#$%&*?@ABCDEFGHJKLMNPQRSTUVWXYZ0123456789',NARROW="!|.,:;'i";
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+  setInterval(()=>document.querySelectorAll('.obf').forEach(e=>{const p=NARROW.includes(e.dataset.o)?NARROW:RND;e.textContent=p[Math.random()*p.length|0]}),70);
+
+/* ---------- editing helpers ---------- */
+function ins(t){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.focus();update()}
+const COLRE=/&x(?:&[0-9a-f]){6}|&#[0-9a-f]{6}|&[0-9a-fr]/gi;
+function wrap(code){
+  const s=ta.selectionStart,e=ta.selectionEnd;
+  if(s===e||code.toLowerCase()==='&r')return ins(code);
+  let seg=ta.value.slice(s,e);
+  if(/^&[klmno]$/i.test(code))seg=seg.replace(COLRE,m=>m+code);
+  const after=e<ta.value.length?'&r'+stateBefore(ta.value.slice(0,s)):'';
+  ta.setRangeText(code+seg+after,s,e,'select');ta.focus();update()}
+function apply(fn,keep){
+  let s=ta.selectionStart,e=ta.selectionEnd; if(s===e){s=0;e=ta.value.length}
+  ta.setRangeText(fn(ta.value.slice(s,e)),s,e,'select'); ta.focus(); update();
+}
+const parts=(seg,fn)=>seg.split(SPLIT).map((p,i)=>i%2?p:fn(p)).join('');
+const chars=s=>Array.from(s.replace(/[\u0300-\u036f]/g,''));
+
+/* ---------- glitch (&k) ---------- */
+function stateBefore(pre){let col='',f=[];
+  for(const c of pre.match(CODE)||[]){const k=c.toLowerCase();
+    if(k==='&r'){col='';f=[]}
+    else if(/^&[0-9a-f]$/.test(k)||k[1]==='#'||k[1]==='x'){col=c;f=[]}
+    else f.push(c)}
+  return col+f.join('')}
+$('glitch').onclick=()=>{
+  let s=ta.selectionStart,e=ta.selectionEnd; if(s===e){s=0;e=ta.value.length}
+  const seg=ta.value.slice(s,e).replace(/&x(?:&[0-9a-f]){6}|&#[0-9a-f]{6}|&[0-9a-fr]/gi,m=>m+'&k');
+  ta.setRangeText('&k'+seg+'&r'+stateBefore(ta.value.slice(0,s)),s,e,'select');ta.focus();update()};
+$('unglitch').onclick=()=>apply(seg=>seg.replace(/&k/gi,''));
+const SCAPS={a:'ᴀ',b:'ʙ',c:'ᴄ',d:'ᴅ',e:'ᴇ',f:'ꜰ',g:'ɢ',h:'ʜ',i:'ɪ',j:'ᴊ',k:'ᴋ',l:'ʟ',m:'ᴍ',n:'ɴ',o:'ᴏ',p:'ᴘ',q:'ǫ',r:'ʀ',s:'ꜱ',t:'ᴛ',u:'ᴜ',v:'ᴠ',w:'ᴡ',x:'x',y:'ʏ',z:'ᴢ'};
+$('sc').onclick=()=>apply(seg=>parts(seg,p=>p.replace(/[a-z]/gi,c=>SCAPS[c.toLowerCase()])));
+$('fw').onclick=()=>apply(seg=>parts(seg,p=>p.replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0))));
+
+/* ---------- gradient / rainbow ---------- */
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const hexCode=h=>$('hexfmt').value==='x'?'&x'+h.slice(1).split('').map(d=>'&'+d).join(''):'&'+h;
+function colorize(codeFor){
+  apply(seg=>{
+    const plain=chars(seg.replace(CODE,'')).filter(c=>c!==' ').length; let i=0;
+    return chars(seg.replace(CODE,'')).map(c=>c===' '?c:codeFor(i++,plain)+($('bold').checked?'&l':'')+c).join('');
+  });
+}
+$('grad').onclick=()=>{const a=hx($('c1').value),b=hx($('c2').value);
+  colorize((i,n)=>{const t=n<2?0:i/(n-1);return hexCode(toHex(a.map((v,k)=>v+(b[k]-v)*t)))})};
+$('rain').onclick=()=>{const seq=['c','6','e','a','b','9','d'];colorize(i=>'&'+seq[i%7])};
+
+/* ---------- UI wiring ---------- */
+const lum=h=>{const[r,g,b]=hx(h);return .299*r+.587*g+.114*b};
+Object.entries(COL).forEach(([k,[hex,name]])=>{
+  const b=document.createElement('button');b.className='sw';b.textContent='&'+k;b.title=name+' (&'+k+')';
+  b.style.background=hex;b.style.color=lum(hex)>140?'#000':'#fff';b.onclick=()=>wrap('&'+k);$('colors').appendChild(b);
+});
+SYMS.forEach(s=>{const b=document.createElement('button');b.className='sym';b.textContent=s;b.onclick=()=>ins(s);$('syms').appendChild(b)});
+document.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>wrap(b.dataset.ins));
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{ta.value=b.dataset.ex;update()});
+$('clear').onclick=()=>{ta.value='';ta.focus();update()};
+$('bg').onclick=()=>{const l=$('chat').classList.toggle('light');$('bg').textContent=l?'Dark chat background':'Light chat background'};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(ta.value)}catch(e){ta.select();document.execCommand('copy')}
+  $('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy tag',1400);
+};
+[ta,$('un'),$('um')].forEach(e=>e.addEventListener('input',update));
+let after=true;
+const NODES={nm:$('nm'),tag:$('tag'),co:$('co'),ms:$('ms')};
+function layout(){
+  const t=()=>document.createTextNode(' ');
+  $('chat').replaceChildren(...(after?[NODES.nm,t(),NODES.tag,NODES.co,t(),NODES.ms]:[NODES.tag,t(),NODES.nm,NODES.co,t(),NODES.ms]));
+  $('pos').textContent=after?'Tag: after name':'Tag: before name';
+}
+$('pos').onclick=()=>{after=!after;layout()};
+layout();update();
+</script>
+</body>
+</html>
