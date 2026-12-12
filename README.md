@@ -50,12 +50,6 @@ Design your ArchMC chat tag with a live preview, so you don't have to test it in
 - Hex colours (`&#RRGGBB`) and some symbols depend on the server. Test them before relying on them.
 - The preview uses your browser's font, so spacing can look a little different in Minecraft.
 
-## Put it online (optional)
-
-1. Upload `index.html` and this file to a GitHub repo.
-2. Go to **Settings > Pages**, choose the main branch and the root folder, and save.
-3. Your tool will be live at `https://<your-username>.github.io/<repo-name>/`.
-
 ## License
 
 MIT. Fork it, improve it, share it.
